@@ -9,7 +9,7 @@ impl EventHandler<PlayerInteractEvent> for PlayerInteract {
     async fn handle(
         &self,
         _server: Server,
-        mut event: EventRef<'_, PlayerInteractEvent>) {
+        event: EventRef<'_, PlayerInteractEvent>) {
         let Ok(mut interact) = event.get() else { return };
         let interact_block = interact.block.clone().into_block_key();
         // Doors
@@ -36,7 +36,6 @@ impl EventHandler<PlayerInteractEvent> for PlayerInteract {
         // Soul Campfires
         if interact_block == "minecraft:soul_campfire" {
             let playerpos = interact.player.get_position();
-            tracing::info!("Player position: {:?}", playerpos);
             interact.player.set_respawn_location(playerpos);
             interact.cancelled = true;
         }
@@ -76,7 +75,7 @@ impl EventHandler<PlayerRespawnEvent> for PlayerRespawn {
     async fn handle(&self,
               _server: Server,
               event: EventRef<'_, PlayerRespawnEvent>) {
-        let Ok(mut respawn) = event.get() else { return };
+        let Ok(respawn) = event.get() else { return };
         let _world = respawn.player.get_world();
         // event.player.teleport((-120.0, 120.0, 109.0), Some(-90.0), Some(0.0), world);
         // event.position = (-120.5, 120.0, 109.5);

@@ -1,15 +1,19 @@
 mod player;
 mod resources;
+mod commands;
 
 use pumpkin_plugin_api::{
     Context, Plugin, PluginMetadata, Server, permissions,
     events::{EventRef, EventHandler, EventPriority, PlayerJoinEvent, PlayerLeaveEvent},
     text::TextComponent,
 };
+use pumpkin_plugin_api::command::Command;
+use pumpkin_plugin_api::permission::{Permission, PermissionDefault};
 use tracing::*;
 use crate::player::PlayerDeath;
 use crate::player::PlayerInteract;
 use crate::player::PlayerRespawn;
+use crate::resources::PlayerInteractEntity;
 
 struct Northwind;
 impl Plugin for Northwind {
@@ -30,11 +34,26 @@ impl Plugin for Northwind {
 
     async fn on_load(&self, context: Context) -> pumpkin_plugin_api::Result<()> {
         info!("[Northwind] COFFEE COFFEE COFFEE!");
+        // Event Handlers
         context.register_event_handler(JoinHandler, EventPriority::Normal, true);
         context.register_event_handler(LeaveHandler, EventPriority::Normal, true);
         context.register_event_handler(PlayerInteract, EventPriority::Normal, true);
-        context.register_event_handler(PlayerDeath, EventPriority::Normal, true);
-        context.register_event_handler(PlayerRespawn, EventPriority::Normal, true);
+        context.register_event_handler(PlayerDeath, EventPriority::Normal, false);
+        context.register_event_handler(PlayerRespawn, EventPriority::Normal, false);
+        context.register_event_handler(PlayerInteractEntity, EventPriority::Normal, true);
+
+        //Permissions
+        context.register_permission(&Permission {
+            node: "Northwind:use".into(),
+            description: "Allows running Northwind Commands".into(),
+            default: PermissionDefault::Allow,
+            children: vec![],
+        })?;
+
+        // Commands
+        let command = Command::new(&["northwind".to_string()], "Northwind Command")
+            .execute(commands::SpawnResourceCmd);
+        context.register_command(command, "Northwind:use".into()).await;
         Ok(())
     }
 
@@ -56,6 +75,7 @@ impl EventHandler<PlayerJoinEvent> for JoinHandler {
         let Ok(mut join) = event.get() else { return };
         let name = join.player.get_name();
         join.join_message = TextComponent::text(&format!("{name}, Welcome to Northwind"));
+        join.player.respawn().await;
     }
 }
 
