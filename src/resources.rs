@@ -18,13 +18,17 @@ pub async fn spawn_resource(position: Position, world: World) {
     scoreboard.add_score(&*entity_id_string, "health", 20);
 }
 
-fn do_resource_damage(target_id: i32, world: &World, position: Position) {
+async fn destroy_resource(target_id: i32, world: World, position: Position)  {
+    world.drop_item(position, ItemStack::new("minecraft:iron_ore", 1)).await;
+    if let Some(entity) = world.get_entity_by_id(target_id) { entity.remove() }
+}
+
+async fn do_resource_damage(target_id: i32, world: World, position: Position) {
     let scoreboard = world.get_scoreboard();
     let target_name = target_id.to_string();
     let health = scoreboard.get_score(&*target_name, "health");
     if health == Option::from(1) {
-        if let Some(entity) = world.get_entity_by_id(target_id)
-        { entity.remove() }
+        destroy_resource(target_id, world, position).await;
         scoreboard.remove_score(&*target_name, "health");
         } else {
         scoreboard.update_score(&*target_name, "health", health.unwrap() - 1, None)
@@ -42,7 +46,7 @@ impl EventHandler<PlayerInteractEntityEvent> for PlayerInteractEntity {
         if interact.action == EntityInteractionAction::Attack {
             if let Some(entity) = interact_world.get_entity_by_id(interact.entity_id) {
                 if entity.has_scoreboard_tag("resource") {
-                    do_resource_damage(interact.entity_id, &interact_world, interact.player.get_position());
+                    do_resource_damage(interact.entity_id, interact_world, interact.player.get_position()).await;
                 }
             }
         }
