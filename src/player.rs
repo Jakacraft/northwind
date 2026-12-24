@@ -77,7 +77,5 @@ impl EventHandler<PlayerRespawnEvent> for PlayerRespawn {
               event: EventRef<'_, PlayerRespawnEvent>) {
         let Ok(respawn) = event.get() else { return };
         let _world = respawn.player.get_world();
-        // event.player.teleport((-120.0, 120.0, 109.0), Some(-90.0), Some(0.0), world);
-        // event.position = (-120.5, 120.0, 109.5);
     }
 }
