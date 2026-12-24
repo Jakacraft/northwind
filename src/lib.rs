@@ -2,18 +2,14 @@ mod player;
 mod resources;
 mod commands;
 
-use pumpkin_plugin_api::{
-    Context, Plugin, PluginMetadata, Server, permissions,
-    events::{EventRef, EventHandler, EventPriority, PlayerJoinEvent, PlayerLeaveEvent},
-    text::TextComponent,
-};
-use pumpkin_plugin_api::command::Command;
+use pumpkin_plugin_api::{Context, Plugin, PluginMetadata, Server, permissions, events::{EventRef, EventHandler, EventPriority, PlayerJoinEvent, PlayerLeaveEvent}, text::TextComponent, EnchantmentBuilder, AttributeModifierSlot};
+use pumpkin_plugin_api::command::{Command, CommandNode};
 use pumpkin_plugin_api::permission::{Permission, PermissionDefault};
 use tracing::*;
 use crate::player::PlayerDeath;
 use crate::player::PlayerInteract;
 use crate::player::PlayerRespawn;
-use crate::resources::PlayerInteractEntity;
+use crate::resources::{PlayerInteractEntity};
 
 struct Northwind;
 impl Plugin for Northwind {
@@ -52,8 +48,18 @@ impl Plugin for Northwind {
 
         // Commands
         let command = Command::new(&["northwind".to_string()], "Northwind Command")
-            .execute(commands::SpawnResourceCmd);
+            .then(CommandNode::literal("spawnresource").execute(commands::SpawnResourceCmd))
+            .then(CommandNode::literal("givetool").execute(commands::GiveToolT1));
         context.register_command(command, "Northwind:use".into()).await;
+
+        //Enchantments
+        context.register_enchantment(
+            EnchantmentBuilder::new("northwind:breaktier", TextComponent::text("Break Tier"))
+            .max_level(3)
+            .weight(1)
+            .slots([AttributeModifierSlot::MainHand])
+        ).await.map_err(|e| e.to_string())?;
+
         Ok(())
     }
 
